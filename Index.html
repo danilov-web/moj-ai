@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moj AI</title>
+<style>
+  :root { --bg:#0b0b14; --panel:#12121f; --karta:#ffffff10; --tekst:#f1f1f7; --siva:#9a9ab0; --rab:#ffffff1a; }
+  :root.svetla { --bg:#f6f6fb; --panel:#ffffff; --karta:#ffffff; --tekst:#171722; --siva:#66667a; --rab:#0000001a; }
+  * { box-sizing:border-box; margin:0; }
+  [hidden] { display:none !important; }
+  body { font-family:system-ui,sans-serif; background:var(--bg); color:var(--tekst); height:100dvh; display:flex; overflow:hidden; }
+  button { font:inherit; color:inherit; background:var(--karta); border:1px solid var(--rab); border-radius:12px;
+           padding:9px 14px; cursor:pointer; transition:transform .15s, box-shadow .15s; }
+  button:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 6px 18px #7c3aed44; }
+  button:disabled { opacity:.5; }
+  .glavno { background:linear-gradient(135deg,#2563eb,#7c3aed); color:#fff; border:0; }
+
+  aside { width:250px; background:var(--panel); border-right:1px solid var(--rab); display:flex; flex-direction:column; gap:10px; padding:12px; }
+  #lista { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:4px; }
+  .red { display:flex; border-radius:10px; }
+  .red.aktiven { background:#7c3aed33; }
+  .red button { background:none; border:0; box-shadow:none; }
+  .red button:first-child { flex:1; min-width:0; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  main { flex:1; min-width:0; display:flex; flex-direction:column; position:relative;
+         background:radial-gradient(circle at 20% 0%,#2563eb22,transparent 45%), radial-gradient(circle at 90% 100%,#c026d322,transparent 45%); }
+  header { display:flex; align-items:center; gap:10px; padding:12px 16px; }
+  h1 { flex:1; font-size:20px; background:linear-gradient(90deg,#60a5fa,#a855f7,#ec4899,#60a5fa); background-size:300% 100%;
+       -webkit-background-clip:text; background-clip:text; color:transparent; animation:boi 6s linear infinite; }
+  @keyframes boi { to { background-position:300% 0; } }
+  #meni { display:none; }
+  .centar { width:100%; max-width:760px; margin:0 auto; }
+  #skrol { flex:1; overflow-y:auto; }
+  #poraki { display:flex; flex-direction:column; gap:12px; padding:16px; }
+
+  #pocetok { text-align:center; padding:8vh 16px 0; }
+  .topka { width:84px; height:84px; margin:0 auto 18px; border-radius:50%;
+           background:conic-gradient(#2563eb,#a855f7,#ec4899,#2563eb); box-shadow:0 0 50px #a855f788;
+           animation:vrti 5s linear infinite, dise 3s ease-in-out infinite; }
+  @keyframes vrti { to { rotate:360deg; } }
+  @keyframes dise { 50% { scale:1.1; } }
+  #predlozi { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:20px; }
+
+  .balon { max-width:85%; padding:12px 16px; border-radius:18px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; animation:vlez .3s ease-out; }
+  @keyframes vlez { from { opacity:0; transform:translateY(12px) scale(.96); } }
+  .user { align-self:flex-end; background:linear-gradient(135deg,#2563eb,#7c3aed); color:#fff; border-bottom-right-radius:4px; }
+  .assistant { align-self:flex-start; background:var(--karta); border:1px solid var(--rab); border-bottom-left-radius:4px; }
+  .balon img { display:block; max-width:100%; max-height:260px; border-radius:10px; margin-bottom:6px; }
+  pre { background:#05050a; color:#e5e5f0; padding:12px; border-radius:10px; overflow-x:auto; margin:6px 0; white-space:pre; }
+  .kopiraj { display:block; margin-top:8px; padding:3px 10px; font-size:12px; color:var(--siva); }
+  .tocki { display:inline-flex; gap:5px; }
+  .tocki i { width:8px; height:8px; border-radius:50%; background:#c084fc; animation:skok 1s ease-in-out infinite; }
+  .tocki i:nth-child(2) { animation-delay:.15s; }
+  .tocki i:nth-child(3) { animation-delay:.3s; }
+  @keyframes skok { 30% { transform:translateY(-6px); } }
+
+  #pregled { display:flex; align-items:center; gap:8px; padding:0 16px; }
+  #pregled img { height:64px; border-radius:10px; }
+  form { display:flex; align-items:flex-end; gap:8px; padding:12px 16px 16px; }
+  textarea { flex:1; min-width:0; resize:none; max-height:160px; font:inherit; color:inherit; background:var(--panel);
+             border:1px solid var(--rab); border-radius:14px; padding:10px 14px; outline:0; }
+  textarea:focus { border-color:#7c3aed; box-shadow:0 0 0 3px #7c3aed33; }
+
+  .md h3 { font-size:1.05em; margin:6px 0 2px; }
+  .md code { background:#7c3aed33; padding:1px 5px; border-radius:5px; font-family:ui-monospace,monospace; }
+  .kopiraj { display:inline-block; margin-right:6px; }
+  select { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--rab); border-radius:10px; padding:7px; max-width:40vw; }
+
+  @media (max-width:700px) {
+    aside { position:fixed; inset:0 auto 0 0; z-index:2; translate:-100% 0; transition:translate .25s; }
+    aside.otvoren { translate:0 0; }
+    #meni { display:block; }
+  }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<aside id="strana">
+  <button class="glavno" id="nov">+ Nov razgovor</button>
+  <div id="lista"></div>
+  <button id="preimenuvaj">Smeni ime na AI</button>
+  <button id="izvoz">Simni razgovor</button>
+</aside>
+
+<main id="glaven">
+  <header>
+    <button id="meni" aria-label="Razgovori">☰</button>
+    <h1 id="naslov"></h1>
+    <select id="model" aria-label="Model"></select>
+    <button id="tema" aria-label="Svetla ili temna tema">◐</button>
+  </header>
+  <div id="skrol">
+    <div class="centar">
+      <div id="pocetok">
+        <div class="topka"></div>
+        <h2>Kako da ti pomognam?</h2>
+        <div id="predlozi"></div>
+      </div>
+      <div id="poraki"></div>
+    </div>
+  </div>
+  <div class="centar">
+    <div id="pregled" hidden>
+      <img id="mala" alt="Izbrana slika">
+      <button type="button" id="trgni">Trgni</button>
+    </div>
+    <form id="forma">
+      <button type="button" id="prikaci" title="Prikaci slika">+</button>
+      <input type="file" id="fajl" accept="image/*" hidden>
+      <button type="button" id="glas" title="Zboruvaj" hidden>🎤</button>
+      <textarea id="pole" rows="1" placeholder="Napisi poraka..."></textarea>
+      <button class="glavno" id="prati">Prati</button>
+      <button type="button" id="stop" hidden>Stop</button>
+    </form>
+  </div>
+</main>
+
+<script>
+  const OSNOVEN = 'gemma4:e2b';
+  const el = (id) => document.getElementById(id);
+
+  const citaj = (kluc, inaku) => {
+    try { return JSON.parse(localStorage.getItem(kluc)) ?? inaku; } catch { return inaku; }
+  };
+  const pisi = (kluc, v) => { try { localStorage.setItem(kluc, JSON.stringify(v)); } catch {} };
+
+  let ime = citaj('ime', 'Moj AI');
+  let razgovori = citaj('razgovori', []);
+  const star = citaj('razgovor', []); // od prethodnata verzija
+  if (!razgovori.length && star.length) razgovori = [{ naslov: 'Prv razgovor', poraki: star }];
+  let tekoven = razgovori[0] || { naslov: 'Nov razgovor', poraki: [] };
+  let slika = null, prekin = null;
+
+  // slikite ne se zacuvuvaat, za da ima mesto
+  const zacuvaj = () => pisi('razgovori', razgovori.map((r) => ({
+    naslov: r.naslov,
+    poraki: r.poraki.map(({ role, content }) => ({ role, content })),
+  })));
+
+  function skrolaj() { el('skrol').scrollTop = el('skrol').scrollHeight; }
+
+  // ednostaven Markdown: najprvo se neutralizira HTML, pa se dodava stil
+  function stil(t) {
+    return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/^#{1,6} +(.*)$/gm, '<h3>$1</h3>')
+      .replace(/^(\s*)[*-] +/gm, '$1• ')
+      .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+  }
+
+  function prikazi(kade, tekst) {
+    kade.textContent = '';
+    tekst.split('```').forEach((del, i) => {
+      const e = document.createElement(i % 2 ? 'pre' : 'span');
+      if (i % 2) e.textContent = del.replace(/^[\w+#-]*\n/, '');
+      else { e.className = 'md'; e.innerHTML = stil(del); }
+      kade.appendChild(e);
+    });
+  }
+
+  function balon(m) {
+    const div = document.createElement('div');
+    div.className = 'balon ' + m.role;
+    if (m.images) {
+      const i = document.createElement('img');
+      i.src = 'data:image/jpeg;base64,' + m.images[0];
+      div.appendChild(i);
+    }
+    const t = document.createElement('div');
+    prikazi(t, m.content);
+    div.appendChild(t);
+    if (m.role === 'assistant') {
+      const k = document.createElement('button');
+      k.className = 'kopiraj';
+      k.textContent = 'Kopiraj';
+      k.onclick = async () => {
+        try { await navigator.clipboard.writeText(m.content); k.textContent = 'Kopirano ✓'; }
+        catch { k.textContent = 'Ne uspea'; }
+      };
+      div.appendChild(k);
+      if (m === tekoven.poraki.at(-1)) {
+        const p = document.createElement('button');
+        p.className = 'kopiraj';
+        p.textContent = '↻ Povtori';
+        p.onclick = () => {
+          if (prekin) return;
+          tekoven.poraki.pop();
+          generiraj();
+        };
+        div.appendChild(p);
+      }
+    }
+    el('poraki').appendChild(div);
+    return t;
+  }
+
+  function osvezi() {
+    el('naslov').textContent = ime;
+    document.title = ime;
+    el('poraki').textContent = '';
+    tekoven.poraki.forEach(balon);
+    el('pocetok').hidden = tekoven.poraki.length > 0;
+
+    el('lista').textContent = '';
+    for (const r of razgovori) {
+      const red = document.createElement('div');
+      red.className = 'red' + (r === tekoven ? ' aktiven' : '');
+      const otvori = document.createElement('button');
+      otvori.textContent = r.naslov;
+      otvori.onclick = () => {
+        if (prekin) return;
+        tekoven = r;
+        el('strana').classList.remove('otvoren');
+        osvezi();
+      };
+      const brisi = document.createElement('button');
+      brisi.textContent = '×';
+      brisi.title = 'Izbrisi';
+      brisi.onclick = () => {
+        if (prekin || !confirm('Da go izbrisam razgovorot?')) return;
+        razgovori = razgovori.filter((x) => x !== r);
+        if (r === tekoven) tekoven = razgovori[0] || { naslov: 'Nov razgovor', poraki: [] };
+        zacuvaj();
+        osvezi();
+      };
+      red.append(otvori, brisi);
+      el('lista').appendChild(red);
+    }
+    skrolaj();
+  }
+
+  async function odgovori(poraki, izlez, signal) {
+    const karakter = `Ti si ${ime}, prijatelski asistent. Odgovaraj na jazikot na koj ti pisuvaat, jasno i kratko.`;
+    const r = await fetch('http://localhost:11434/api/chat', {
+      method: 'POST',
+      signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: el('model').value,
+        messages: [{ role: 'system', content: karakter }, ...poraki],
+        stream: true,
+        think: false,
+      }),
+    });
+    if (!r.ok) throw new Error(await r.text());
+
+    const citac = r.body.getReader();
+    const dekoder = new TextDecoder();
+    let ostatok = '', cel = '';
+    while (true) {
+      const { value, done } = await citac.read();
+      ostatok += done ? dekoder.decode() + '\n' : dekoder.decode(value, { stream: true });
+      const redovi = ostatok.split('\n');
+      ostatok = redovi.pop();
+      for (const red of redovi) {
+        if (!red.trim()) continue;
+        const d = JSON.parse(red);
+        if (d.error) throw new Error(d.error);
+        cel += d.message?.content || '';
+        izlez.cel = cel;
+        const dolu = el('skrol').scrollHeight - el('skrol').scrollTop - el('skrol').clientHeight < 80;
+        if (cel) prikazi(izlez, cel);
+        if (dolu) skrolaj();
+      }
+      if (done) break;
+    }
+    return cel;
+  }
+
+  async function prati() {
+    if (prekin) return;
+    const tekst = el('pole').value.trim();
+    if (!tekst && !slika) return;
+
+    const poraka = { role: 'user', content: tekst || 'Opisi ja slikata.' };
+    if (slika) poraka.images = [slika.split(',')[1]];
+    if (!razgovori.includes(tekoven)) razgovori.unshift(tekoven);
+    if (!tekoven.poraki.length) tekoven.naslov = poraka.content.slice(0, 30);
+    tekoven.poraki.push(poraka);
+    el('pole').value = '';
+    visina();
+    trgni();
+    await generiraj();
+  }
+
+  async function generiraj() {
+    prekin = new AbortController();
+    el('prati').hidden = true;
+    el('stop').hidden = false;
+    osvezi();
+
+    const izlez = balon({ role: 'assistant', content: '' });
+    izlez.innerHTML = '<span class="tocki"><i></i><i></i><i></i></span>';
+    skrolaj();
+
+    let greska = '';
+    try {
+      tekoven.poraki.push({ role: 'assistant', content: await odgovori(tekoven.poraki, izlez, prekin.signal) || '(prazen odgovor)' });
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        tekoven.poraki.push({ role: 'assistant', content: izlez.cel || '(prekinato)' });
+      } else {
+        greska = 'Greska: ' + err.message + '\nProveri dali Ollama raboti i dali modelot e simnat.';
+      }
+    }
+    prekin = null;
+    el('prati').hidden = false;
+    el('stop').hidden = true;
+    zacuvaj();
+    osvezi();
+    if (greska) {
+      const b = document.createElement('div');
+      b.className = 'balon assistant';
+      b.textContent = greska + '\n';
+      const k = document.createElement('button');
+      k.textContent = '↻ Probaj pak';
+      k.onclick = () => { if (!prekin) { osvezi(); generiraj(); } };
+      b.appendChild(k);
+      el('poraki').appendChild(b);
+    }
+    skrolaj();
+  }
+
+  // sliki: kopce, Ctrl+V ili vlecenje
+  async function izberi(f) {
+    if (!f || !f.type.startsWith('image/')) return;
+    try {
+      const bmp = await createImageBitmap(f);
+      const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k);
+      c.height = Math.round(bmp.height * k);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(bmp, 0, 0, c.width, c.height);
+      slika = c.toDataURL('image/jpeg', 0.85);
+      el('mala').src = slika;
+      el('pregled').hidden = false;
+    } catch { alert('Ne mozam da ja otvoram slikata. Probaj JPG ili PNG.'); }
+  }
+  function trgni() { slika = null; el('fajl').value = ''; el('pregled').hidden = true; }
+
+  el('prikaci').onclick = () => el('fajl').click();
+  el('fajl').onchange = () => izberi(el('fajl').files[0]);
+  el('trgni').onclick = trgni;
+  document.addEventListener('paste', (e) => izberi(e.clipboardData.files[0]));
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('drop', (e) => { e.preventDefault(); izberi(e.dataTransfer.files[0]); });
+
+  function visina() {
+    el('pole').style.height = 'auto';
+    el('pole').style.height = el('pole').scrollHeight + 2 + 'px';
+  }
+  el('pole').oninput = visina;
+  el('pole').onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); prati(); }
+  };
+  el('forma').onsubmit = (e) => { e.preventDefault(); prati(); };
+  el('stop').onclick = () => prekin?.abort();
+
+  el('nov').onclick = () => {
+    if (prekin) return;
+    tekoven = { naslov: 'Nov razgovor', poraki: [] };
+    el('strana').classList.remove('otvoren');
+    osvezi();
+    el('pole').focus();
+  };
+  el('glaven').addEventListener('click', (e) => {
+    if (!e.target.closest('#meni')) el('strana').classList.remove('otvoren');
+  });
+  el('meni').onclick = () => el('strana').classList.toggle('otvoren');
+  el('tema').onclick = () => pisi('svetla', document.documentElement.classList.toggle('svetla'));
+  el('preimenuvaj').onclick = () => {
+    const novo = prompt('Kako da se vika tvojot AI?', ime)?.trim();
+    if (!novo) return;
+    ime = novo;
+    pisi('ime', ime);
+    if (!prekin) osvezi();
+  };
+  el('izvoz').onclick = () => {
+    const t = tekoven.poraki.map((m) => (m.role === 'user' ? 'Jas: ' : ime + ': ') + m.content).join('\n\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' }));
+    a.download = 'razgovor.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  for (const p of ['Objasni mi nesto novo', 'Pomogni mi so kod', 'Daj mi ideja za proekt']) {
+    const b = document.createElement('button');
+    b.textContent = p;
+    b.onclick = () => { el('pole').value = p; prati(); };
+    el('predlozi').appendChild(b);
+  }
+
+  // glasovno pisuvanje (raboti vo Chrome i Edge, treba internet)
+  const Prepoznavanje = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (Prepoznavanje) {
+    el('glas').hidden = false;
+    const slusaj = new Prepoznavanje();
+    slusaj.lang = 'mk-MK';
+    slusaj.onresult = (e) => { el('pole').value += e.results[0][0].transcript; visina(); };
+    slusaj.onend = () => { el('glas').textContent = '🎤'; };
+    el('glas').onclick = () => {
+      try { slusaj.start(); el('glas').textContent = '🔴'; } catch { slusaj.stop(); }
+    };
+  }
+
+  // lista na modelite instalirani vo Ollama
+  async function modeli() {
+    let iminja = [];
+    try {
+      const d = await (await fetch('http://localhost:11434/api/tags')).json();
+      iminja = d.models.map((m) => m.name);
+    } catch {}
+    if (!iminja.length) iminja = [OSNOVEN];
+    el('model').textContent = '';
+    for (const n of iminja) el('model').add(new Option(n, n));
+    const zacuvan = citaj('model', OSNOVEN);
+    if (iminja.includes(zacuvan)) el('model').value = zacuvan;
+  }
+  el('model').onchange = () => pisi('model', el('model').value);
+  el('model').add(new Option(OSNOVEN, OSNOVEN));
+  modeli();
+  window.addEventListener('focus', modeli);
+
+  if (citaj('svetla', false)) document.documentElement.classList.add('svetla');
+  osvezi();
+</script>
+</body>
+</html>
