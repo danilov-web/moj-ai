@@ -232,7 +232,7 @@
 
   async function odgovori(poraki, izlez, signal) {
     const karakter = `Ti si ${ime}, prijatelski asistent. Odgovaraj na jazikot na koj ti pisuvaat, jasno i kratko.`;
-    const r = await fetch('http://localhost:11434/api/chat', {
+    const r = await fetch('https://wages-vast-olympus-sri.trycloudflare.com/api/chat', {
       method: 'POST',
       signal,
       headers: { 'Content-Type': 'application/json' },
@@ -412,7 +412,7 @@
   async function modeli() {
     let iminja = [];
     try {
-      const d = await (await fetch('http://localhost:11434/api/tags')).json();
+      const d = await (await fetch('https://wages-vast-olympus-sri.trycloudflare.com/api/tags')).json();
       iminja = d.models.map((m) => m.name);
     } catch {}
     if (!iminja.length) iminja = [OSNOVEN];
